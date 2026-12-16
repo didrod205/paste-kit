@@ -23,6 +23,7 @@ P.toggleClass = function (c: string, v: boolean) { this.classList.toggle(c, v); 
 P.setAttr = function (k: string, v: string) { this.setAttribute(k, v); };
 P.hide = function () { this.style.display = "none"; };
 P.show = function () { this.style.display = ""; };
+(window as any).createEl = (tag: string, o?: DomInfo) => { const el = document.createElement(tag); applyInfo(el, o); return el; };
 P.setCssProps = function (o: Record<string, string>) { for (const [k, v] of Object.entries(o)) this.style.setProperty(k, v); };
 
 const ICONS: Record<string, any> = { "scan-text": ScanText };
