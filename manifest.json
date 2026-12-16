@@ -1,7 +1,7 @@
 {
   "id": "paste-kit",
   "name": "Paste Kit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "minAppVersion": "1.7.2",
   "description": "Cleaner pastes: spreadsheet rows become tables, PDF text gets its line breaks fixed, links lose their trackers. Optional Pro image to text and AI pastes.",
   "author": "E:LAB",
