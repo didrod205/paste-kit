@@ -1,4 +1,4 @@
-import { App, Editor, MarkdownFileInfo, MarkdownView, Menu, Modal, Notice, Plugin, PluginSettingTab, Setting, TAbstractFile, TFile, moment, normalizePath } from "obsidian";
+import { App, Editor, MarkdownFileInfo, MarkdownView, Menu, Modal, Notice, Plugin, PluginSettingTab, Setting, TAbstractFile, TFile, normalizePath } from "obsidian";
 import { AutoAction, IMAGE_EXT, MAX_AI_CHARS, cleanUrlsInText, fitSize, fixPdfText, imageOnLine, isTsv, looksLikeCsv, parseDelimited, planPaste, toList, toMarkdownTable, toPlain, toQuote } from "./core";
 import { AiMode, AiResult, Auth, ProError, TRIAL_RUNS, activateLicense, buyUrl, deactivateLicense, imageToText, newTrialId, pasteAi, utcDay } from "./pro";
 
@@ -361,18 +361,24 @@ export default class PasteKitPlugin extends Plugin {
 
 	async saveImage(blob: File, editor: Editor, sourcePath: string) {
 		const ext = (blob.type.split("/")[1] || "png").replace("jpeg", "jpg").replace(/\+.*$/, "");
-		const name = `Pasted image ${moment().format("YYYYMMDDHHmmss")}.${ext}`;
+		const name = `Pasted image ${stamp(new Date())}.${ext}`;
 		const path = await this.app.fileManager.getAvailablePathForAttachment(name, sourcePath);
 		const file = await this.app.vault.createBinary(path, await blob.arrayBuffer());
 		editor.replaceSelection("!" + this.app.fileManager.generateMarkdownLink(file, sourcePath));
 	}
 }
 
+/** Same file name pattern as Obsidian's own pasted images: YYYYMMDDHHmmss. */
+function stamp(d: Date): string {
+	const p = (n: number) => String(n).padStart(2, "0");
+	return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
 /** Downscales an image to at most MAX_SIDE px and returns a JPEG data URL (keeps text readable, keeps uploads small). */
 async function shrink(blob: Blob): Promise<string> {
 	const bmp = await createImageBitmap(blob);
 	const { w, h } = fitSize(bmp.width, bmp.height, MAX_SIDE);
-	const canvas = document.createElement("canvas");
+	const canvas = createEl("canvas");
 	canvas.width = w;
 	canvas.height = h;
 	const ctx = canvas.getContext("2d");
