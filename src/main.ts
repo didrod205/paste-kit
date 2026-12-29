@@ -12,6 +12,7 @@ interface PasteKitSettings {
 	extraParams: string;
 	notice: boolean;
 	imagePaste: ImagePaste;
+	imageHintShown: boolean;
 	licenseKey: string;
 	instanceId: string;
 	licenseEmail: string;
@@ -29,6 +30,7 @@ const DEFAULT_SETTINGS: PasteKitSettings = {
 	extraParams: "",
 	notice: true,
 	imagePaste: "keep",
+	imageHintShown: false,
 	licenseKey: "",
 	instanceId: "",
 	licenseEmail: "",
@@ -194,6 +196,12 @@ export default class PasteKitPlugin extends Plugin {
 			evt.preventDefault();
 			new ImageChoiceModal(this.app, this, image, editor, info.file?.path ?? "").open();
 			return;
+		}
+		if (image && !text && !this.settings.imageHintShown) {
+			// Shown once, ever: most people do not know a pasted image can become text.
+			this.settings.imageHintShown = true;
+			void this.saveSettings();
+			new Notice('Paste Kit tip: right-click a pasted image and choose "Extract text from image" to get its text as Markdown. ' + (this.isPro ? "" : `${TRIAL_RUNS} free a day.`), 12000);
 		}
 		if (!text) return;
 		const s = this.settings;
@@ -446,7 +454,7 @@ class ResultModal extends Modal {
 		ta.addEventListener("input", () => (this.value = ta.value));
 		if (this.left) {
 			const r = c.createEl("p", { cls: "paste-kit-trial", text: this.left + " " });
-			if (this.trial) r.createEl("a", { text: "Get E:LAB Pro", href: buyUrl("result") });
+			if (this.trial) r.createEl("a", { text: "Get 150 a day with Pro", href: buyUrl("result") });
 		}
 		new Setting(c)
 			.addButton((b) =>
@@ -484,9 +492,9 @@ class UpgradeModal extends Modal {
 			"Paste a screenshot, photo or handwritten page as editable Markdown, tables included",
 			"Turn a pasted email or chat into a task list, a summary or a table",
 			"No API key to set up, up to 150 AI requests a day",
-			"The same key also unlocks Vault Tidy Pro, Tapescript Pro and Tighten Pro",
+			"The same key also unlocks Pro in Vault Tidy, Tapescript, Tighten and Mindline",
 		].forEach((t) => ul.createEl("li", { text: t }));
-		c.createEl("p", { cls: "paste-kit-muted", text: "E:LAB Pro is $4/month or $29/year. One key works in every E:LAB plugin. 30-day money-back guarantee." });
+		c.createEl("p", { cls: "paste-kit-muted", text: "$29/year ($2.42 a month) or $4/month. 30-day money-back guarantee, cancel anytime. Your key appears right after checkout." });
 		new Setting(c)
 			.addButton((b) =>
 				b.setButtonText("I have a key").onClick(() => {
@@ -496,7 +504,7 @@ class UpgradeModal extends Modal {
 			)
 			.addButton((b) =>
 				b
-					.setButtonText("Get E:LAB Pro")
+					.setButtonText("See plans")
 					.setCta()
 					.onClick(() => {
 						window.open(buyUrl(this.from));
@@ -621,10 +629,10 @@ class PasteKitSettingTab extends PluginSettingTab {
 				.addButton((b) => b.setButtonText("Deactivate on this device").onClick(() => void this.deactivate()));
 		} else {
 			box.createEl("p", {
-				text: "Table, PDF and link clean-up are free forever and run on your device. Pro adds image to text (screenshots, photos, handwriting) and AI pastes (tasks, summary, table), which run on our server (Cloudflare). One E:LAB Pro key also unlocks Vault Tidy Pro, Tapescript Pro, Tighten Pro and future E:LAB plugins.",
+				text: "Table, PDF and link clean-up are free forever and run on your device. Pro adds image to text (screenshots, photos, handwriting) and AI pastes (tasks, summary, table), which run on our server (Cloudflare). One E:LAB Pro key also unlocks Pro in Vault Tidy, Tapescript, Tighten and Mindline.",
 			});
 			box.createEl("p", { cls: "paste-kit-trial", text: `${this.plugin.trialText()} (no key needed, resets at midnight UTC).` });
-			box.createEl("p", { cls: "paste-kit-muted", text: "$4/month or $29/year · 30-day money-back guarantee · Already have a Vault Tidy Pro key? It works here too." });
+			box.createEl("p", { cls: "paste-kit-muted", text: "$29/year ($2.42 a month) or $4/month · 30-day money-back guarantee · Already have a Vault Tidy Pro key? It works here too." });
 			let key = "";
 			new Setting(containerEl)
 				.setName("License key")
